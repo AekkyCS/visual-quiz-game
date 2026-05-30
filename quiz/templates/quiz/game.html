@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+{% block title %}Quiz Game{% endblock %}
+{% block extra_head %}
+<style>
+  body { overflow: hidden; }
+  #progress-bar { height: 6px; background: #00ff9d; transition: width 0.3s ease; }
+  .answer-zone {
+    border: 2px solid; border-radius: 12px; padding: 24px; cursor: pointer;
+    transition: all 0.2s; position: relative; min-height: 120px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .answer-zone:hover { opacity: 0.85; }
+  .zone-a { border-color: #ff4444; }
+  .zone-b { border-color: #4488ff; }
+  .zone-c { border-color: #44cc44; }
+  .zone-d { border-color: #ffaa00; }
+  .zone-label-a { color: #ff4444; }
+  .zone-label-b { color: #4488ff; }
+  .zone-label-c { color: #44cc44; }
+  .zone-label-d { color: #ffaa00; }
+  .zone-hint { color: #8b949e; font-size: 0.75rem; margin-top: auto; }
+  .fill-bar { position: absolute; bottom: 0; left: 0; height: 4px; border-radius: 0 0 10px 10px; transition: width 0.1s linear; }
+  .fill-a { background: #ff4444; }
+  .fill-b { background: #4488ff; }
+  .fill-c { background: #44cc44; }
+  .fill-d { background: #ffaa00; }
+  #timer-circle { transform: rotate(-90deg); transform-origin: center; }
+  .selected-correct { background: rgba(0,255,157,0.15) !important; border-color: #00ff9d !important; }
+  .selected-wrong { background: rgba(255,80,80,0.15) !important; border-color: #ff5050 !important; }
+  .show-correct { background: rgba(0,255,157,0.1) !important; border-color: #00ff9d !important; }
+  #camera-container { position: relative; width: 140px; height: 105px; border-radius: 8px; overflow: hidden; background: #0d1117; flex-shrink: 0; }
+  #video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  #canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+</style>
+{% endblock %}
+{% block content %}
+<div style="max-width:1100px; margin:0 auto; padding:0;">
+  <!-- Top bar -->
+  <div style="background:#161b22; border:1px solid #30363d; border-radius:12px; padding:12px 20px; margin-bottom:16px; display:flex; align-items:center; gap:16px;">
+    <div id="camera-container">
+      <video id="video" autoplay muted playsinline></video>
+      <canvas id="canvas"></canvas>
+    </div>
+    <div style="flex:1;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="color:#8b949e; font-size:0.85rem;" id="q-counter">Question — of —</span>
+        <span style="color:#00ff9d; font-weight:700;" id="score-display">Score: {{ session.score }}</span>
+      </div>
+      <div style="background:#0d1117; border-radius:4px; overflow:hidden; height:6px;">
+        <div id="progress-bar" style="width:0%"></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+        <span id="cat-badge" style="background:#21262d; border:1px solid #30363d; border-radius:20px; padding:2px 10px; font-size:0.75rem;"></span>
+        <span id="diff-badge" class="badge" style="display:none;"></span>
+        <span id="mode-badge" style="background:#21262d; border:1px solid #30363d; border-radius:20px; padding:2px 10px; font-size:0.75rem; color:#8b949e;">⌨ Keyboard</span>
+      </div>
+    </div>
+    <!-- Timer -->
+    <div style="width:80px; height:80px; flex-shrink:0; position:relative;">
+      <svg viewBox="0 0 80 80" style="width:80px;height:80px;">
+        <circle cx="40" cy="40" r="34" fill="none" stroke="#21262d" stroke-width="6"/>
+        <circle id="timer-circle" cx="40" cy="40" r="34" fill="none" stroke="#00ff9d" stroke-width="6"
+          stroke-dasharray="213.6" stroke-dashoffset="0" stroke-linecap="round"/>
+      </svg>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.4rem;font-weight:700;" id="timer-text">30</div>
+    </div>
+  </div>
+
+  <!-- Question -->
+  <div style="background:#161b22; border:1px solid #30363d; border-radius:12px; padding:20px 24px; margin-bottom:16px; min-height:80px;">
+    <p id="question-text" style="font-size:1.15rem; font-weight:600; margin:0; line-height:1.5;">Loading question...</p>
+  </div>
+
+  <!-- Answer zones -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" id="answers-grid">
+    <div class="answer-zone zone-a" id="zone-A" onclick="selectAnswer('A')">
+      <div><span class="zone-label-a" style="font-size:1.3rem; font-weight:800;">A</span></div>
+      <div id="text-A" style="font-size:1rem; font-weight:500; margin-top:8px;"></div>
+      <div class="zone-hint">Point here → Zone A</div>
+      <div class="fill-bar fill-a" id="fill-A" style="width:0%"></div>
+    </div>
+    <div class="answer-zone zone-b" id="zone-B" onclick="selectAnswer('B')">
+      <div><span class="zone-label-b" style="font-size:1.3rem; font-weight:800;">B</span></div>
+      <div id="text-B" style="font-size:1rem; font-weight:500; margin-top:8px;"></div>
+      <div class="zone-hint">Point here → Zone B</div>
+      <div class="fill-bar fill-b" id="fill-B" style="width:0%"></div>
+    </div>
+    <div class="answer-zone zone-c" id="zone-C" onclick="selectAnswer('C')">
+      <div><span class="zone-label-c" style="font-size:1.3rem; font-weight:800;">C</span></div>
+      <div id="text-C" style="font-size:1rem; font-weight:500; margin-top:8px;"></div>
+      <div class="zone-hint">Point here → Zone C</div>
+      <div class="fill-bar fill-c" id="fill-C" style="width:0%"></div>
+    </div>
+    <div class="answer-zone zone-d" id="zone-D" onclick="selectAnswer('D')">
+      <div><span class="zone-label-d" style="font-size:1.3rem; font-weight:800;">D</span></div>
+      <div id="text-D" style="font-size:1rem; font-weight:500; margin-top:8px;"></div>
+      <div class="zone-hint">Point here → Zone D</div>
+      <div class="fill-bar fill-d" id="fill-D" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Explanation overlay -->
+  <div id="explanation-box" style="display:none; background:#1c2128; border:1px solid #00ff9d; border-radius:12px; padding:16px 20px; margin-top:12px;">
+    <span style="color:#8b949e; font-size:0.8rem;">💡 Explanation:</span>
+    <p id="explanation-text" style="margin:4px 0 0; font-size:0.95rem;"></p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const SESSION_ID = '{{ session.id }}';
+const CSRF = '{{ csrf_token }}';
+let currentQuestion = null;
+let questionStartTime = null;
+let timerInterval = null;
+let timeLeft = 30;
+let answered = false;
+let handTracker = null;
+let hoveredZone = null;
+let holdStart = null;
+const HOLD_DURATION = 1500;
+
+// Zone layout (normalized 0-1): A=top-left, B=top-right, C=bot-left, D=bot-right
+const ZONES = { A:[0,0,0.5,0.5], B:[0.5,0,1,0.5], C:[0,0.5,0.5,1], D:[0.5,0.5,1,1] };
+
+async function loadQuestion() {
+  answered = false;
+  hoveredZone = null; holdStart = null;
+  clearFills();
+  document.getElementById('explanation-box').style.display = 'none';
+  ['A','B','C','D'].forEach(l => {
+    const z = document.getElementById('zone-'+l);
+    z.classList.remove('selected-correct','selected-wrong','show-correct');
+    z.style.opacity = '1'; z.style.pointerEvents = 'auto';
+  });
+
+  const res = await fetch(`/api/session/${SESSION_ID}/question/`);
+  const data = await res.json();
+
+  if (data.complete) { window.location = `/game/${SESSION_ID}/result/`; return; }
+
+  currentQuestion = data;
+  questionStartTime = Date.now();
+
+  document.getElementById('q-counter').textContent = `Question ${data.question_number} of ${data.total_questions}`;
+  document.getElementById('question-text').textContent = data.question_text;
+  document.getElementById('cat-badge').textContent = `${data.category}`;
+
+  const diffEl = document.getElementById('diff-badge');
+  diffEl.style.display = 'inline-block';
+  diffEl.textContent = data.difficulty;
+  diffEl.className = 'badge badge-' + data.difficulty.toLowerCase();
+
+  data.choices.forEach(c => {
+    document.getElementById('text-' + c.label).textContent = c.text;
+  });
+
+  const pct = ((data.question_number - 1) / data.total_questions) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+
+  startTimer(data.time_limit);
+}
+
+function startTimer(seconds) {
+  clearInterval(timerInterval);
+  timeLeft = seconds;
+  const circ = document.getElementById('timer-circle');
+  const circumference = 213.6;
+  updateTimer(circ, circumference, seconds, seconds);
+
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimer(circ, circumference, timeLeft, seconds);
+    if (timeLeft <= 0) { clearInterval(timerInterval); submitAnswer(null); }
+  }, 1000);
+}
+
+function updateTimer(circ, circ_len, t, total) {
+  const pct = t / total;
+  circ.style.strokeDashoffset = circ_len * (1 - pct);
+  circ.style.stroke = t > 10 ? '#00ff9d' : t > 5 ? '#ffa500' : '#ff5050';
+  document.getElementById('timer-text').textContent = t;
+  document.getElementById('timer-text').style.color = t > 10 ? '#e6edf3' : t > 5 ? '#ffa500' : '#ff5050';
+}
+
+async function selectAnswer(label) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+  const timeTaken = Date.now() - (questionStartTime || Date.now());
+
+  const res = await fetch(`/game/${SESSION_ID}/answer/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+    body: JSON.stringify({ question_id: currentQuestion.question_id, choice_label: label, time_taken_ms: timeTaken })
+  });
+  const data = await res.json();
+
+  document.getElementById('score-display').textContent = 'Score: ' + data.current_score;
+
+  ['A','B','C','D'].forEach(l => {
+    const z = document.getElementById('zone-'+l);
+    z.style.pointerEvents = 'none';
+    if (l === label) z.classList.add(data.is_correct ? 'selected-correct' : 'selected-wrong');
+    if (l === data.correct_label && !data.is_correct) z.classList.add('show-correct');
+  });
+
+  if (data.explanation) {
+    document.getElementById('explanation-text').textContent = data.explanation;
+    document.getElementById('explanation-box').style.display = 'block';
+  }
+
+  setTimeout(() => {
+    if (data.questions_remaining <= 0) { window.location = `/game/${SESSION_ID}/result/`; }
+    else { loadQuestion(); }
+  }, 2000);
+}
+
+function clearFills() {
+  ['A','B','C','D'].forEach(l => { document.getElementById('fill-'+l).style.width = '0%'; });
+}
+
+// Keyboard input
+document.addEventListener('keydown', e => {
+  const key = e.key.toUpperCase();
+  if (['A','B','C','D'].includes(key) && !answered) selectAnswer(key);
+});
+
+// MediaPipe hand tracking
+async function initHandTracking() {
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+    video.srcObject = stream;
+    document.getElementById('mode-badge').textContent = '🖐 Hand Tracking';
+    document.getElementById('mode-badge').style.color = '#00ff9d';
+
+    const { HandLandmarker, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/+esm');
+    const vision = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm');
+    const handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: 'GPU' },
+      runningMode: 'VIDEO', numHands: 1
+    });
+
+    let lastTime = 0;
+    function detect() {
+      if (video.currentTime !== lastTime) {
+        lastTime = video.currentTime;
+        const results = handLandmarker.detectForVideo(video, performance.now());
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (results.landmarks && results.landmarks.length > 0) {
+          const lm = results.landmarks[0];
+          const tip = lm[8]; // index fingertip
+          // Draw dot
+          ctx.beginPath(); ctx.arc(tip.x * canvas.width, tip.y * canvas.height, 8, 0, Math.PI*2);
+          ctx.fillStyle = '#00ff9d'; ctx.fill();
+
+          const zone = getZone(tip.x, tip.y);
+          if (zone && !answered) {
+            if (hoveredZone !== zone) { hoveredZone = zone; holdStart = Date.now(); clearFills(); }
+            const elapsed = Date.now() - holdStart;
+            const pct = Math.min((elapsed / HOLD_DURATION) * 100, 100);
+            document.getElementById('fill-' + zone).style.width = pct + '%';
+            if (elapsed >= HOLD_DURATION) { hoveredZone = null; selectAnswer(zone); }
+          } else { hoveredZone = null; holdStart = null; clearFills(); }
+        } else { hoveredZone = null; holdStart = null; clearFills(); }
+      }
+      requestAnimationFrame(detect);
+    }
+    video.addEventListener('loadeddata', detect);
+  } catch (err) {
+    console.log('Camera not available, using keyboard mode:', err);
+  }
+}
+
+function getZone(x, y) {
+  for (const [label, [x1,y1,x2,y2]] of Object.entries(ZONES)) {
+    if (x >= x1 && x < x2 && y >= y1 && y < y2) return label;
+  }
+  return null;
+}
+
+initHandTracking();
+loadQuestion();
+</script>
+{% endblock %}

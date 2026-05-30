@@ -1,0 +1,150 @@
+{% extends 'admin_base.html' %}
+{% block title %}Bulk Upload — Quiz Admin{% endblock %}
+{% block nav_questions %}active{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+  <h1 style="font-size:1.5rem; font-weight:800;">📥 Bulk Upload Questions</h1>
+  <a href="/admin-panel/questions/" style="color:#8b949e; text-decoration:none; font-size:0.9rem;">← Back</a>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start;">
+  <!-- Upload form -->
+  <div class="card" style="padding:28px;">
+    <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:20px;">Upload CSV / Excel File</h2>
+    <form method="post" enctype="multipart/form-data" id="upload-form">
+      {% csrf_token %}
+      {% if show_preview %}<input type="hidden" name="confirmed" value="1">{% endif %}
+
+      <div id="drop-zone" style="border:2px dashed #30363d; border-radius:10px; padding:40px 20px; text-align:center; cursor:pointer; margin-bottom:20px; transition:border-color 0.2s;"
+        ondragover="event.preventDefault(); this.style.borderColor='#00ff9d';"
+        ondragleave="this.style.borderColor='#30363d';"
+        ondrop="handleDrop(event)">
+        <div style="font-size:2rem; margin-bottom:12px;">📄</div>
+        <div style="font-weight:600; margin-bottom:6px;">Drag & Drop your file here</div>
+        <div style="color:#8b949e; font-size:0.85rem; margin-bottom:16px;">or click to browse (.csv / .xlsx)</div>
+        <label class="btn-primary" style="cursor:pointer; display:inline-block;">
+          Choose File
+          <input type="file" name="file" id="file-input" accept=".csv,.xlsx,.xls" style="display:none;" onchange="showFileName(this)">
+        </label>
+        <div id="file-name" style="color:#00ff9d; font-size:0.85rem; margin-top:10px;"></div>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <div style="color:#8b949e; font-size:0.85rem; margin-bottom:10px; font-weight:600;">Upload Options</div>
+        <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; cursor:pointer;">
+          <input type="radio" name="duplicate_mode" value="skip" checked> Skip duplicate questions
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; margin-bottom:8px; cursor:pointer;">
+          <input type="radio" name="duplicate_mode" value="overwrite"> Overwrite duplicates
+        </label>
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+          <input type="radio" name="duplicate_mode" value="fail"> Fail on any error (strict mode)
+        </label>
+      </div>
+
+      <div style="display:flex; gap:10px; margin-bottom:16px;">
+        <a href="/admin-panel/questions/template/csv/" style="text-decoration:none;">
+          <button type="button" style="background:#21262d; border:1px solid #ffa500; color:#ffa500; padding:8px 14px; border-radius:8px; cursor:pointer; font-size:0.85rem;">⬇ Download CSV Template</button>
+        </a>
+        <a href="/admin-panel/questions/template/xlsx/" style="text-decoration:none;">
+          <button type="button" style="background:#21262d; border:1px solid #ffa500; color:#ffa500; padding:8px 14px; border-radius:8px; cursor:pointer; font-size:0.85rem;">⬇ Download .xlsx Template</button>
+        </a>
+      </div>
+
+      <button type="submit" class="btn-primary" style="width:100%; padding:12px;" id="upload-btn"
+        onclick="showProgress()">
+        {% if show_preview %}✅ Confirm Import ({{ will_import }} questions){% else %}⬆ Upload & Process{% endif %}
+      </button>
+      <div id="progress-wrap" style="display:none; margin-top:12px;">
+        <div style="color:#8b949e; font-size:0.85rem; margin-bottom:6px;">Processing...</div>
+        <div style="background:#21262d; border-radius:4px; height:8px; overflow:hidden;">
+          <div id="progress-bar" style="height:100%; background:#00ff9d; width:0%; transition:width 0.3s;"></div>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Preview & Results -->
+  <div class="card" style="padding:28px;">
+    <h2 style="font-size:1.1rem; font-weight:700; margin-bottom:20px;">Preview & Results</h2>
+
+    {% if show_preview %}
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:20px; text-align:center;">
+      <div style="background:#0d1117; border-radius:8px; padding:16px;">
+        <div style="font-size:2rem; font-weight:800; color:#4488ff;">{{ total }}</div>
+        <div style="color:#8b949e; font-size:0.8rem;">Rows Found</div>
+      </div>
+      <div style="background:#0d1117; border-radius:8px; padding:16px;">
+        <div style="font-size:2rem; font-weight:800; color:#00ff9d;">{{ will_import }}</div>
+        <div style="color:#8b949e; font-size:0.8rem;">Will Import</div>
+      </div>
+      <div style="background:#0d1117; border-radius:8px; padding:16px;">
+        <div style="font-size:2rem; font-weight:800; color:#ff5050;">{{ errors|length }}</div>
+        <div style="color:#8b949e; font-size:0.8rem;">Errors / Skipped</div>
+      </div>
+    </div>
+
+    {% if errors %}
+    <div style="margin-bottom:16px;">
+      <div style="color:#ffa500; font-size:0.85rem; margin-bottom:8px;">⚠ Errors ({{ errors|length }} rows skipped)</div>
+      {% for err in errors %}
+      <div style="background:rgba(255,80,80,0.08); border:1px solid rgba(255,80,80,0.3); border-radius:6px; padding:8px 12px; margin-bottom:6px; display:flex; gap:12px; font-size:0.85rem;">
+        <span style="color:#ff5050; font-weight:700; min-width:60px;">Row {{ err.row }}</span>
+        <span style="color:#e6edf3;">{{ err.msg }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if preview_rows %}
+    <div>
+      <div style="color:#00ff9d; font-size:0.85rem; margin-bottom:8px;">✓ Preview (first 5 rows)</div>
+      <table style="font-size:0.82rem;">
+        <thead><tr><th>Q</th><th>Category</th><th>Difficulty</th><th>Correct</th></tr></thead>
+        <tbody>
+          {% for row in preview_rows %}
+          <tr>
+            <td>{{ row.question|truncatechars:35 }}</td>
+            <td style="color:#8b949e;">{{ row.category }}</td>
+            <td><span class="badge badge-{{ row.difficulty|lower }}">{{ row.difficulty }}</span></td>
+            <td style="color:#00ff9d; font-weight:700;">{{ row.correct }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div style="text-align:center; padding:40px; color:#8b949e;">
+      <div style="font-size:3rem; margin-bottom:12px;">📊</div>
+      <p>Upload a file to see the preview and validation results here.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function showFileName(input) {
+  document.getElementById('file-name').textContent = input.files[0]?.name || '';
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').style.borderColor = '#30363d';
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    const dt = new DataTransfer(); dt.items.add(file);
+    const fi = document.getElementById('file-input');
+    fi.files = dt.files;
+    document.getElementById('file-name').textContent = file.name;
+  }
+}
+function showProgress() {
+  const bar = document.getElementById('progress-bar');
+  document.getElementById('progress-wrap').style.display = 'block';
+  let w = 0;
+  const iv = setInterval(() => { w = Math.min(w + 2, 90); bar.style.width = w + '%'; }, 50);
+}
+</script>
+{% endblock %}

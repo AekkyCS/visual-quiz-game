@@ -1,0 +1,84 @@
+{% extends 'admin_base.html' %}
+{% block title %}Questions — Quiz Admin{% endblock %}
+{% block nav_questions %}active{% endblock %}
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+  <h1 style="font-size:1.5rem; font-weight:800;">❓ Questions</h1>
+  <div style="display:flex; gap:10px;">
+    <a href="/admin-panel/questions/add/" style="text-decoration:none;"><button class="btn-primary">+ Add Question</button></a>
+    <a href="/admin-panel/questions/upload/" style="text-decoration:none;"><button class="btn-secondary">📥 Bulk Upload CSV</button></a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="padding:16px; margin-bottom:20px; display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+  <form method="get" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; width:100%;">
+    <input type="text" name="q" value="{{ search }}" placeholder="🔍 Search..." style="max-width:220px; padding:7px 12px;">
+    <select name="category" style="padding:7px 12px;">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+        <option value="{{ cat.id }}" {% if category_filter == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="difficulty" style="padding:7px 12px;">
+      <option value="">All Difficulties</option>
+      <option value="Easy" {% if difficulty_filter == "Easy" %}selected{% endif %}>Easy</option>
+      <option value="Medium" {% if difficulty_filter == "Medium" %}selected{% endif %}>Medium</option>
+      <option value="Hard" {% if difficulty_filter == "Hard" %}selected{% endif %}>Hard</option>
+    </select>
+    <label style="display:flex; align-items:center; gap:6px; color:#8b949e; font-size:0.9rem; cursor:pointer;">
+      <input type="checkbox" name="active" value="1" {% if active_filter == "1" %}checked{% endif %}>Active only
+    </label>
+    <button type="submit" class="btn-primary" style="padding:7px 16px;">Filter</button>
+    <a href="/admin-panel/questions/" style="color:#8b949e; font-size:0.85rem;">Clear</a>
+  </form>
+</div>
+
+<div class="card" style="padding:0; overflow:hidden;">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:50px;">ID</th>
+        <th>Question</th>
+        <th>Category</th>
+        <th>Difficulty</th>
+        <th>Active</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for q in page_obj %}
+      <tr>
+        <td style="color:#8b949e;">{{ q.id }}</td>
+        <td>{{ q.text|truncatechars:80 }}</td>
+        <td style="color:#8b949e;">{{ q.category.name }}</td>
+        <td><span class="badge badge-{{ q.difficulty|lower }}">{{ q.difficulty }}</span></td>
+        <td>
+          <a href="/admin-panel/questions/{{ q.id }}/toggle/" style="text-decoration:none;">
+            <span class="badge {% if q.is_active %}badge-yes{% else %}badge-no{% endif %}">
+              {% if q.is_active %}✓ Yes{% else %}✗ No{% endif %}
+            </span>
+          </a>
+        </td>
+        <td>
+          <form method="post" action="/admin-panel/questions/{{ q.id }}/delete/" style="display:inline;" onsubmit="return confirm('Delete this question?')">
+            {% csrf_token %}
+            <button type="submit" class="btn-danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="text-align:center; color:#8b949e; padding:32px;">No questions found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.has_other_pages %}
+<div style="display:flex; justify-content:center; gap:16px; margin-top:20px; align-items:center;">
+  {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ search }}&category={{ category_filter }}&difficulty={{ difficulty_filter }}&active={{ active_filter }}" class="btn-secondary" style="text-decoration:none; padding:7px 16px;">← Prev</a>{% endif %}
+  <span style="color:#8b949e; font-size:0.9rem;">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</span>
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ search }}&category={{ category_filter }}&difficulty={{ difficulty_filter }}&active={{ active_filter }}" class="btn-secondary" style="text-decoration:none; padding:7px 16px;">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

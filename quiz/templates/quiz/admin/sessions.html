@@ -1,0 +1,33 @@
+{% extends 'admin_base.html' %}
+{% block title %}Game Sessions — Quiz Admin{% endblock %}
+{% block nav_sessions %}active{% endblock %}
+{% block content %}
+<h1 style="font-size:1.5rem; font-weight:800; margin-bottom:24px;">🎮 Game Sessions</h1>
+<div class="card" style="padding:0; overflow:hidden;">
+  <table>
+    <thead>
+      <tr><th>Player</th><th>Category</th><th>Score</th><th>Questions</th><th>Completed</th></tr>
+    </thead>
+    <tbody>
+      {% for s in page_obj %}
+      <tr>
+        <td style="font-weight:600;">{{ s.player_name }}</td>
+        <td style="color:#8b949e;">{{ s.category.name|default:"All" }}</td>
+        <td style="color:#00ff9d; font-weight:700;">{{ s.score }}</td>
+        <td style="color:#8b949e;">{{ s.total_questions }}</td>
+        <td style="color:#8b949e; font-size:0.85rem;">{{ s.completed_at|timesince }} ago</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" style="text-align:center; color:#8b949e; padding:32px;">No game sessions yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page_obj.has_other_pages %}
+<div style="display:flex; justify-content:center; gap:16px; margin-top:20px; align-items:center;">
+  {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}" class="btn-secondary" style="text-decoration:none; padding:7px 16px;">← Prev</a>{% endif %}
+  <span style="color:#8b949e; font-size:0.9rem;">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}" class="btn-secondary" style="text-decoration:none; padding:7px 16px;">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

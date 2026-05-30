@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Quiz Result{% endblock %}
+{% block content %}
+<div style="max-width:700px; margin:0 auto;">
+  <div class="card" style="padding:40px; text-align:center;">
+    <div style="background:#21262d; border-radius:16px; padding:24px; display:inline-block; margin-bottom:24px; min-width:160px;">
+      <div style="font-size:4rem; font-weight:900; color:#00ff9d;">{{ session.grade }}</div>
+      <div style="color:#00ff9d; font-size:1rem; margin-top:4px;">{{ session.grade_message }}</div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:32px;">
+      <div class="card" style="padding:20px;">
+        <div style="font-size:1.8rem; font-weight:800;">{{ session.score }} / {{ session.total_questions|add:0 }}0</div>
+        <div style="color:#8b949e; font-size:0.85rem; margin-top:4px;">Score</div>
+      </div>
+      <div class="card" style="padding:20px;">
+        <div style="font-size:1.8rem; font-weight:800;">{{ session.correct_count }} / {{ session.total_questions }}</div>
+        <div style="color:#8b949e; font-size:0.85rem; margin-top:4px;">Correct</div>
+      </div>
+      <div class="card" style="padding:20px;">
+        <div style="font-size:1.8rem; font-weight:800;">{{ session.avg_time_seconds }}s</div>
+        <div style="color:#8b949e; font-size:0.85rem; margin-top:4px;">Avg Time</div>
+      </div>
+    </div>
+
+    <div style="text-align:left; margin-bottom:32px;">
+      <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:16px; border-bottom:1px solid #30363d; padding-bottom:10px;">Question Review</h3>
+      {% for a in answers %}
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:#0d1117; border-radius:8px; margin-bottom:8px;">
+        <div style="flex:1;">
+          <span style="color:#8b949e; font-size:0.8rem; margin-right:8px;">{% if a.is_correct %}✅{% else %}❌{% endif %}</span>
+          <span style="font-size:0.9rem;">Q{{ forloop.counter }}: {{ a.question.text|truncatechars:60 }}</span>
+        </div>
+        <div style="text-align:right; flex-shrink:0;">
+          <div style="font-size:0.85rem; color:#8b949e;">{{ a.question.correct_choice.text|truncatechars:30 }}</div>
+          {% if not a.is_correct %}
+            <div style="font-size:0.8rem; color:#ff5050;">You: {{ a.chosen_choice.text|default:"(time out)"|truncatechars:20 }}</div>
+          {% endif %}
+        </div>
+        <div style="margin-left:16px; font-size:0.9rem; font-weight:700; {% if a.is_correct %}color:#00ff9d;{% else %}color:#ff5050;{% endif %}">
+          {% if a.is_correct %}Correct!{% else %}Incorrect{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+      <a href="/game/start/" style="text-decoration:none;">
+        <button class="btn-primary" style="font-size:1rem; padding:12px 28px;">▶ Play Again</button>
+      </a>
+      <a href="/leaderboard/" style="text-decoration:none;">
+        <button class="btn-secondary" style="font-size:1rem; padding:12px 28px;">🏆 Leaderboard</button>
+      </a>
+      <a href="/" style="text-decoration:none;">
+        <button class="btn-secondary" style="font-size:1rem; padding:12px 28px;">🏠 Home</button>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

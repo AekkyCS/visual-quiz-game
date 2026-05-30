@@ -1,0 +1,40 @@
+{% extends 'admin_base.html' %}
+{% block title %}Categories — Quiz Admin{% endblock %}
+{% block nav_categories %}active{% endblock %}
+{% block content %}
+<h1 style="font-size:1.5rem; font-weight:800; margin-bottom:24px;">🏷️ Categories</h1>
+<div style="display:grid; grid-template-columns:1fr 2fr; gap:24px; align-items:start;">
+  <div class="card" style="padding:24px;">
+    <h2 style="font-size:1.05rem; font-weight:700; margin-bottom:16px;">Add Category</h2>
+    <form method="post">
+      {% csrf_token %}
+      <div style="margin-bottom:12px;">
+        <label style="display:block; color:#8b949e; font-size:0.85rem; margin-bottom:6px;">Name *</label>
+        <input type="text" name="name" placeholder="e.g. Science" required style="box-sizing:border-box; padding:9px 12px;">
+      </div>
+      <div style="margin-bottom:16px;">
+        <label style="display:block; color:#8b949e; font-size:0.85rem; margin-bottom:6px;">Icon (emoji)</label>
+        <input type="text" name="icon" placeholder="🔬" maxlength="10" style="box-sizing:border-box; padding:9px 12px;">
+      </div>
+      <button type="submit" class="btn-primary" style="width:100%;">Add Category</button>
+    </form>
+  </div>
+  <div class="card" style="padding:0; overflow:hidden;">
+    <table>
+      <thead><tr><th>ID</th><th>Icon</th><th>Name</th><th>Questions</th></tr></thead>
+      <tbody>
+        {% for cat in categories %}
+        <tr>
+          <td style="color:#8b949e;">{{ cat.id }}</td>
+          <td style="font-size:1.3rem;">{{ cat.icon }}</td>
+          <td style="font-weight:600;">{{ cat.name }}</td>
+          <td style="color:#00ff9d;">{{ cat.q_count }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" style="text-align:center; color:#8b949e; padding:24px;">No categories yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

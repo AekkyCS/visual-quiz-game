@@ -1,0 +1,48 @@
+{% extends 'admin_base.html' %}
+{% block title %}Dashboard — Quiz Admin{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block content %}
+<h1 style="font-size:1.5rem; font-weight:800; margin-bottom:24px;">📊 Dashboard</h1>
+
+<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:32px;">
+  <div class="card" style="padding:20px; text-align:center;">
+    <div style="font-size:2rem; font-weight:800; color:#00ff9d;">{{ stats.total_questions }}</div>
+    <div style="color:#8b949e; font-size:0.85rem; margin-top:4px;">Total Questions</div>
+  </div>
+  <div class="card" style="padding:20px; text-align:center;">
+    <div style="font-size:2rem; font-weight:800; color:#4488ff;">{{ stats.active_questions }}</div>
+    <div style="color:#8b949e; font-size:0.85rem; margin-top:4px;">Active Questions</div>
+  </div>
+  <div class="card" style="padding:20px; text-align:center;">
+    <div style="font-size:2rem; font-weight:800; color:#ffa500;">{{ stats.categories }}</div>
+    <div style="color:#8b949e; font-size:0.85rem; margin-top:4px;">Categories</div>
+  </div>
+  <div class="card" style="padding:20px; text-align:center;">
+    <div style="font-size:2rem; font-weight:800; color:#ff5050;">{{ stats.sessions }}</div>
+    <div style="color:#8b949e; font-size:0.85rem; margin-top:4px;">Games Played</div>
+  </div>
+</div>
+
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:24px;">
+  <div class="card" style="padding:20px;">
+    <h2 style="font-size:1.05rem; font-weight:700; margin-bottom:16px;">Quick Actions</h2>
+    <div style="display:flex; flex-direction:column; gap:10px;">
+      <a href="/admin-panel/questions/add/" style="text-decoration:none;"><button class="btn-primary" style="width:100%;">+ Add Question</button></a>
+      <a href="/admin-panel/questions/upload/" style="text-decoration:none;"><button class="btn-secondary" style="width:100%;">📥 Bulk Upload CSV</button></a>
+      <a href="/admin-panel/categories/" style="text-decoration:none;"><button class="btn-secondary" style="width:100%;">🏷️ Manage Categories</button></a>
+    </div>
+  </div>
+  <div class="card" style="padding:20px;">
+    <h2 style="font-size:1.05rem; font-weight:700; margin-bottom:16px;">Recent Game Sessions</h2>
+    {% for s in recent_sessions %}
+    <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #21262d; font-size:0.9rem;">
+      <span>{{ s.player_name }}</span>
+      <span style="color:#8b949e;">{{ s.category.name|default:"All" }}</span>
+      <span style="color:#00ff9d; font-weight:700;">{{ s.score }}</span>
+    </div>
+    {% empty %}
+    <p style="color:#8b949e; font-size:0.9rem;">No sessions yet.</p>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

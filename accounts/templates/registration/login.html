@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Admin Login{% endblock %}
+{% block content %}
+<div style="max-width:400px; margin:80px auto;">
+  <div class="card" style="padding:36px;">
+    <h1 style="font-size:1.4rem; font-weight:800; text-align:center; margin-bottom:6px;">🎯 Admin Login</h1>
+    <p style="color:#8b949e; text-align:center; font-size:0.85rem; margin-bottom:28px;">Visual Quiz Game</p>
+    {% if form.errors %}
+    <div class="flash-error">Invalid username or password.</div>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div style="margin-bottom:16px;">
+        <label style="display:block; color:#8b949e; font-size:0.85rem; margin-bottom:6px;">Username</label>
+        <input type="text" name="username" autofocus required
+          style="background:#0d1117; border:1px solid #30363d; color:#e6edf3; border-radius:8px; padding:10px 14px; width:100%; font-size:1rem; outline:none; box-sizing:border-box;"
+          onfocus="this.style.borderColor='#00ff9d'" onblur="this.style.borderColor='#30363d'">
+      </div>
+      <div style="margin-bottom:24px;">
+        <label style="display:block; color:#8b949e; font-size:0.85rem; margin-bottom:6px;">Password</label>
+        <input type="password" name="password" required
+          style="background:#0d1117; border:1px solid #30363d; color:#e6edf3; border-radius:8px; padding:10px 14px; width:100%; font-size:1rem; outline:none; box-sizing:border-box;"
+          onfocus="this.style.borderColor='#00ff9d'" onblur="this.style.borderColor='#30363d'">
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn-primary" style="width:100%; font-size:1rem; padding:12px;">Log in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
